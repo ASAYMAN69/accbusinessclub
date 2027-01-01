@@ -64,7 +64,20 @@ async function setImage(id, file) {
 
 const PANELS = new Set(["executive", "teacher", "advisor", "alumni"]);
 
-async function list(query = {}) {
+// Public card payload: hard whitelist (no id/timestamps/phone/quote/achievements/socials)
+const CARD_FIELDS = ["name", "role", "panel", "year", "image", "sort_order"];
+
+function toCardMember(row) {
+  const out = {};
+  for (const k of CARD_FIELDS) {
+    const v = row[k];
+    if (v === undefined || v === null) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+async function loadMembers(query) {
   const { panel, year, limit } = query;
   if (panel && !PANELS.has(panel)) {
     return e400([{ field: "panel", err: "Panel must be executive, teacher, advisor or alumni." }]);
@@ -75,9 +88,21 @@ async function list(query = {}) {
       return e400([{ field: "year", err: "Year must be a whole number between 2000 and 2100." }]);
     }
   }
-  const members = await repo.list({ panel, year, limit });
-  // Public read: omit null/empty keys recursively (no whitelist; present values unchanged)
-  return { status: 200, members: members.map(omitEmpty) };
+  return repo.list({ panel, year, limit });
 }
 
-module.exports = { list, create, update, remove, setImage };
+async function list(query = {}) {
+  const result = await loadMembers(query);
+  if (!Array.isArray(result)) return result; // error response
+  // Public card response: hard whitelist + omit-empty on top
+  return { status: 200, members: result.map((m) => omitEmpty(toCardMember(m))) };
+}
+
+// Admin-only full-record read (separate protected path; never exposed publicly)
+async function listFull(query = {}) {
+  const result = await loadMembers(query);
+  if (!Array.isArray(result)) return result;
+  return { status: 200, members: result };
+}
+
+module.exports = { list, listFull, create, update, remove, setImage };

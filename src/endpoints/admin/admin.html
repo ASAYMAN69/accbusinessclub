@@ -372,9 +372,16 @@
 
   async function loadMembers() {
     const grid = document.getElementById("members-grid");
+    if (!adminToken) {
+      promptToken();
+      if (!adminToken) {
+        grid.innerHTML = '<div class="empty-state"><h3>Admin token required</h3><p>Set your ADMIN_TOKEN to load members.</p></div>';
+        return;
+      }
+    }
     grid.innerHTML = '<div class="empty-state">Loading members...</div>';
     try {
-      const res = await fetch("/api/public/members");
+      const res = await fetch("/api/admin/members", { headers: getHeaders() });
       if (!res.ok) throw new Error("Failed to load members: HTTP " + res.status);
       allMembers = await res.json();
       renderGrid();
