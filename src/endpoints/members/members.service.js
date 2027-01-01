@@ -1,6 +1,7 @@
 const repo = require("../../db/repositories/members.repo");
 const s3 = require("../../storage/s3");
 const { validateMemberWrite } = require("./members.validator");
+const { omitEmpty } = require("./omit-empty");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -75,7 +76,8 @@ async function list(query = {}) {
     }
   }
   const members = await repo.list({ panel, year, limit });
-  return { status: 200, members };
+  // Public read: omit null/empty keys recursively (no whitelist; present values unchanged)
+  return { status: 200, members: members.map(omitEmpty) };
 }
 
 module.exports = { list, create, update, remove, setImage };
