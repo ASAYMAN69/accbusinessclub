@@ -32,29 +32,40 @@ function makeRow(overrides) {
   };
 }
 
-test("public list includes quote when non-empty", async () => {
-  rows = [makeRow({ quote: "A real member quote." })];
+test("public list includes socials when non-empty", async () => {
+  rows = [makeRow({
+    quote: "Quoted",
+    facebook: "https://facebook.com/test",
+    instagram: "@test",
+    linkedin_url: "https://linkedin.com/in/test",
+    whatsapp: "+8801555555555",
+  })];
   const res = await service.list({});
   assert.equal(res.status, 200);
-  assert.equal(res.members.length, 1);
-  assert.equal(res.members[0].quote, "A real member quote.");
+  const m = res.members[0];
+  assert.equal(m.facebook, "https://facebook.com/test");
+  assert.equal(m.instagram, "@test");
+  assert.equal(m.linkedin_url, "https://linkedin.com/in/test");
+  assert.equal(m.whatsapp, "+8801555555555");
+  assert.equal(m.quote, "Quoted");
 });
 
-test("public list omits quote when null/empty", async () => {
-  rows = [makeRow({ quote: "" }), makeRow({ quote: null })];
+test("public list omits socials and quote when null/empty", async () => {
+  rows = [makeRow({ quote: "", facebook: "", instagram: "", linkedin_url: "", whatsapp: "" })];
   const res = await service.list({});
-  assert.equal(res.members.length, 2);
-  assert.equal("quote" in res.members[0], false);
-  assert.equal("quote" in res.members[1], false);
+  const m = res.members[0];
+  for (const key of ["quote", "facebook", "instagram", "linkedin_url", "whatsapp"]) {
+    assert.equal(key in m, false, `${key} should be omitted when empty`);
+  }
 });
 
-test("public list stays a minimal card whitelist (no id/timestamps/phone/achievements/socials)", async () => {
-  rows = [makeRow({ quote: "Quoted" })];
+test("public list stays a minimal card whitelist (no id/timestamps/phone/achievements)", async () => {
+  rows = [makeRow({ quote: "Quoted", facebook: "https://facebook.com/test", instagram: "@test", linkedin_url: "https://linkedin.com/in/test", whatsapp: "+8801555555555" })];
   const res = await service.list({});
   const m = res.members[0];
   assert.deepEqual(
     Object.keys(m).sort(),
-    ["image", "name", "panel", "quote", "role", "sort_order", "year"].sort()
+    ["facebook", "image", "instagram", "linkedin_url", "name", "panel", "quote", "role", "sort_order", "whatsapp", "year"].sort()
   );
   for (const forbidden of [
     "id",
@@ -62,21 +73,19 @@ test("public list stays a minimal card whitelist (no id/timestamps/phone/achieve
     "updated_at",
     "phone_number",
     "achievements",
-    "facebook",
-    "instagram",
-    "linkedin_url",
-    "whatsapp",
   ]) {
     assert.equal(forbidden in m, false, `${forbidden} should not be public`);
   }
 });
 
-test("listFull keeps the full record including quote (unchanged)", async () => {
-  rows = [makeRow({ quote: "Full quote" })];
+test("listFull keeps the full record including quote/socials (unchanged)", async () => {
+  rows = [makeRow({ quote: "Full quote", facebook: "https://facebook.com/test", whatsapp: "+8801555555555" })];
   const res = await service.listFull({});
   assert.equal(res.status, 200);
   const m = res.members[0];
   assert.equal(m.quote, "Full quote");
+  assert.equal(m.facebook, "https://facebook.com/test");
+  assert.equal(m.whatsapp, "+8801555555555");
   assert.ok(m.id);
   assert.ok(m.achievements);
   assert.ok(m.phone_number);
