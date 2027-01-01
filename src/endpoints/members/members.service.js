@@ -64,8 +64,8 @@ async function setImage(id, file) {
 
 const PANELS = new Set(["executive", "teacher", "advisor", "alumni"]);
 
-// Public card payload: hard whitelist (no id/timestamps/phone/quote/achievements/socials)
-const CARD_FIELDS = ["name", "role", "panel", "year", "image", "sort_order"];
+// Public card payload: hard whitelist (no id/timestamps/phone/achievements/socials)
+const CARD_FIELDS = ["name", "role", "panel", "year", "image", "sort_order", "quote"];
 
 function toCardMember(row) {
   const out = {};
